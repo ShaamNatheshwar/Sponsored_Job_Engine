@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "jobdatalake": {
+      "type": "http",
+      "url": "https://mcp.jobdatalake.com/mcp",
+      "headers": {
+        "X-API-Key": "${JOBDATALAKE_API_KEY}"
+      }
+    },
+    "apify": {
+      "type": "http",
+      "url": "https://mcp.apify.com/",
+      "headers": {
+        "Authorization": "Bearer ${APIFY_TOKEN}"
+      }
+    }
+  }
+}

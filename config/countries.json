@@ -1,0 +1,61 @@
+{
+  "regions": {
+    "EUROPE": [
+      { "name": "Germany", "code": "DE" },
+      { "name": "Netherlands", "code": "NL" },
+      { "name": "United Kingdom", "code": "GB" },
+      { "name": "Ireland", "code": "IE" },
+      { "name": "Sweden", "code": "SE" },
+      { "name": "Norway", "code": "NO" },
+      { "name": "Denmark", "code": "DK" },
+      { "name": "Finland", "code": "FI" },
+      { "name": "Iceland", "code": "IS" },
+      { "name": "Switzerland", "code": "CH" },
+      { "name": "Austria", "code": "AT" },
+      { "name": "Belgium", "code": "BE" },
+      { "name": "France", "code": "FR" },
+      { "name": "Luxembourg", "code": "LU" },
+      { "name": "Poland", "code": "PL" },
+      { "name": "Czech Republic", "code": "CZ" },
+      { "name": "Estonia", "code": "EE" },
+      { "name": "Latvia", "code": "LV" },
+      { "name": "Lithuania", "code": "LT" },
+      { "name": "Portugal", "code": "PT" },
+      { "name": "Spain", "code": "ES" },
+      { "name": "Italy", "code": "IT" },
+      { "name": "Croatia", "code": "HR" },
+      { "name": "Serbia", "code": "RS" },
+      { "name": "Romania", "code": "RO" },
+      { "name": "Bulgaria", "code": "BG" },
+      { "name": "Slovenia", "code": "SI" },
+      { "name": "Slovakia", "code": "SK" },
+      { "name": "Greece", "code": "GR" },
+      { "name": "Hungary", "code": "HU" }
+    ],
+    "MIDDLE_EAST": [
+      { "name": "United Arab Emirates", "code": "AE" },
+      { "name": "Saudi Arabia", "code": "SA" }
+    ],
+    "APAC": [
+      { "name": "Singapore", "code": "SG" },
+      { "name": "Japan", "code": "JP" },
+      { "name": "Australia", "code": "AU" },
+      { "name": "New Zealand", "code": "NZ" }
+    ],
+    "NORTH_AMERICA": [
+      { "name": "United States", "code": "US" },
+      { "name": "Canada", "code": "CA" }
+    ]
+  },
+  "excluded": [
+    { "name": "India", "code": "IN" },
+    { "name": "Pakistan", "code": "PK" },
+    { "name": "China", "code": "CN" },
+    { "name": "Afghanistan", "code": "AF" }
+  ],
+  "selection_modes": ["single", "multiple", "all"],
+  "default_selection": {
+    "mode": "single",
+    "countries": ["DE"]
+  }
+}
