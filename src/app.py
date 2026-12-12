@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from typing import Callable
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
@@ -29,6 +30,7 @@ from src.jobdatalake import (  # noqa: E402
     build_mcp_client,
 )
 from src.mcp_client import MCPClient, MCPError  # noqa: E402
+from src.nl_sponsor_register import build_default_register as build_nl_register  # noqa: E402
 from src.roles import (  # noqa: E402
     InvalidRoleChoiceError,
     Role,
@@ -36,12 +38,22 @@ from src.roles import (  # noqa: E402
     parse_role_choice,
 )
 from src.search import SearchPlan, render_results, run_search, save_verified_jobs  # noqa: E402
+from src.sponsor_registry import SponsorRegistry  # noqa: E402
+from src.uk_sponsor_register import build_default_register as build_uk_register  # noqa: E402
 
 DEFAULT_MARKDOWN = _PROJECT_ROOT / "sponsored_jobs.md"
 DEFAULT_INDEX = _PROJECT_ROOT / "data" / "sponsored_jobs_index.json"
 
 DEFAULT_MAX_RESULTS = 5
 DEFAULT_MAX_DETAILS = 15
+
+#: ISO codes for which we have a sponsor register wired up.  Add new
+#: countries here as we wire more registers.
+_REGISTER_SCOPE: dict[str, tuple[str, Callable]] = {
+    # code: (human-readable name, build_default_register callable)
+    "GB": ("UK", build_uk_register),
+    "NL": ("NL", build_nl_register),
+}
 
 
 # --------------------------------------------------------------------------- #
@@ -161,6 +173,48 @@ def confirm(prompt: str) -> bool:
     return answer in {"y", "yes"}
 
 
+def _maybe_load_register(plan: SearchPlan):
+    """Load every sponsor register whose country is in the plan.
+
+    Returns a :class:`~src.sponsor_registry.SponsorRegistry` wrapping all
+    loaded registers, or ``None`` when none are relevant / all failed.
+    Each register's loader is best-effort: a missing register is the
+    expected state when offline, and the classifier then falls back to
+    vacancy-level evidence or UNVERIFIED.  A failure to load one register
+    does not stop the others.
+    """
+    pairs: list[tuple[str, object]] = []
+    for code, (label, builder) in _REGISTER_SCOPE.items():
+        if code not in plan.countries:
+            continue
+        try:
+            register = builder()
+        except Exception as exc:  # pragma: no cover - defensive
+            print(
+                f"  ! {label} sponsor register could not be loaded "
+                f"({exc}) - register checks disabled for {code}.",
+                file=sys.stdout,
+            )
+            continue
+        if register is None:
+            print(
+                f"  ! {label} sponsor register unavailable - register "
+                f"checks disabled for {code}.",
+                file=sys.stdout,
+            )
+            continue
+        pairs.append((code, register))
+        if register.verified_at:
+            print(
+                f"  {label} sponsor register loaded (published "
+                f"{register.verified_at}).",
+                file=sys.stdout,
+            )
+    if not pairs:
+        return None
+    return SponsorRegistry.from_pairs(pairs)
+
+
 # --------------------------------------------------------------------------- #
 # Entry point
 # --------------------------------------------------------------------------- #
@@ -226,6 +280,9 @@ def main(argv=None) -> int:
         print("Cancelled - no searches were run.", file=sys.stdout)
         return 0
 
+    # -- UK sponsor register -------------------------------------------- #
+    register = _maybe_load_register(plan)
+
     # -- MCP bridge ------------------------------------------------------ #
     try:
         api_key = require_secret(JOBDATALAKE_API_KEY_ENV)
@@ -242,7 +299,7 @@ def main(argv=None) -> int:
         print("Connected.", file=sys.stdout)
 
         print("\nSearching...", file=sys.stdout)
-        outcome = run_search(plan, client)
+        outcome = run_search(plan, client, register=register)
     except MCPError as exc:
         print(f"  ! JobDataLake MCP error: {exc}", file=sys.stderr)
         return 1
@@ -263,7 +320,7 @@ def main(argv=None) -> int:
         return 0
 
     if not verified:
-        print("\nNo VERIFIED jobs to save.", file=sys.stdout)
+        print("\nNo confirmed-sponsorship jobs to save.", file=sys.stdout)
         return 0
 
     if not args.yes and not confirm(

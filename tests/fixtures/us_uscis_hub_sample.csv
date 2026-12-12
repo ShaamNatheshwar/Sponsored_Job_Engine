@@ -1,0 +1,30 @@
+Fiscal Year,Employer (Petitioner) Name,Tax ID,Industry (NAICS) Code,Petitioner City,Petitioner State,Petitioner Zip Code,Initial Approval,Initial Denial,Continuing Approval,Continuing Denial
+2024,Google LLC,1234,54 - Professional,MOUNTAIN VIEW,CA,94043,4521,12,1842,3
+2023,Google LLC,1234,54 - Professional,MOUNTAIN VIEW,CA,94043,4187,8,1654,2
+2025,Google LLC,1234,54 - Professional,MOUNTAIN VIEW,CA,94043,5102,15,2103,4
+2026,Google LLC,1234,54 - Professional,MOUNTAIN VIEW,CA,94043,2789,9,1230,1
+2024,Microsoft Corporation,5678,54 - Professional,REDMOND,WA,98052,3987,10,1542,2
+2025,Microsoft Corporation,5678,54 - Professional,REDMOND,WA,98052,4421,12,1820,3
+2026,Microsoft Corporation,5678,54 - Professional,REDMOND,WA,98052,2103,6,945,1
+2024,Amazon.com Services LLC,9012,54 - Professional,SEATTLE,WA,98109,5234,18,2103,4
+2025,Amazon.com Services LLC,9012,54 - Professional,SEATTLE,WA,98109,5987,22,2456,5
+2026,Amazon.com Services LLC,9012,54 - Professional,SEATTLE,WA,98109,3102,11,1432,2
+2024,Meta Platforms Inc,3456,54 - Professional,MENLO PARK,CA,94025,2103,8,890,1
+2025,Meta Platforms Inc,3456,54 - Professional,MENLO PARK,CA,94025,2456,10,1054,2
+2026,Meta Platforms Inc,3456,54 - Professional,MENLO PARK,CA,94025,1287,5,562,1
+2024,Apple Inc,7890,54 - Professional,CUPERTINO,CA,95014,1987,4,765,1
+2025,Apple Inc,7890,54 - Professional,CUPERTINO,CA,95014,2231,5,892,1
+2026,Apple Inc,7890,54 - Professional,CUPERTINO,CA,95014,1156,3,478,1
+2024,Stripe Inc.,2345,52 - Finance and Insurance,SOUTH SAN FRANCISCO,CA,94080,205,0,42,0
+2025,Stripe Inc.,2345,52 - Finance and Insurance,SOUTH SAN FRANCISCO,CA,94080,312,1,67,0
+2026,Stripe Inc.,2345,52 - Finance and Insurance,SOUTH SAN FRANCISCO,CA,94080,178,0,38,0
+2024,Figma Inc.,6789,54 - Professional,SAN FRANCISCO,CA,94107,32,0,8,0
+2025,Figma Inc.,6789,54 - Professional,SAN FRANCISCO,CA,94107,45,0,12,0
+2026,Figma Inc.,6789,54 - Professional,SAN FRANCISCO,CA,94107,21,0,5,0
+2024,Capital One Financial Corp,8901,52 - Finance and Insurance,MCLEAN,VA,22102,310,2,87,0
+2025,Capital One Financial Corp,8901,52 - Finance and Insurance,MCLEAN,VA,22102,389,3,104,0
+2026,Capital One Financial Corp,8901,52 - Finance and Insurance,MCLEAN,VA,22102,201,1,52,0
+2024,Small Startup Inc,4321,54 - Professional,NEW YORK,NY,10001,4,0,1,0
+2025,Small Startup Inc,4321,54 - Professional,NEW YORK,NY,10001,6,0,2,0
+2024,Acme Industries LLC,9999,31 - Manufacturing,CHICAGO,IL,60601,15,2,3,0
+2025,Acme Industries LLC,9999,31 - Manufacturing,CHICAGO,IL,60601,22,3,5,0

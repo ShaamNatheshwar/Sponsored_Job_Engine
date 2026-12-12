@@ -34,11 +34,13 @@ from .roles import (
 )
 from .sponsorship import (
     EvidenceType,
+    RegisterEvidence,
     SponsorshipFinding,
     SponsorshipStatus,
     classify_sponsorship,
     sponsorship_label,
 )
+from .sponsor_registry import SponsorRegistry
 from .textutils import collapse_whitespace
 
 __all__ = [
@@ -196,8 +198,16 @@ def run_search(
     *,
     stream=None,
     progress: bool = True,
+    register: SponsorRegistry | None = None,
 ) -> SearchOutcome:
-    """Execute a search plan against JobDataLake and analyse the results."""
+    """Execute a search plan against JobDataLake and analyse the results.
+
+    ``register``, when supplied, is consulted for every listing whose country
+    has a register loaded (the UK Home Office register for ``GB``, the IND
+    Public Register for ``NL``).  The lookup runs *after* the posting-level
+    classification, so an explicit vacancy offer still wins over a register
+    match, and an explicit refusal still wins over a register match.
+    """
     import sys
 
     stream = stream or sys.stdout
@@ -270,8 +280,24 @@ def run_search(
     for listing in collected.values():
         stack = _stack_of(listing)
         experience = _experience_of(listing)
+        register_evidence: RegisterEvidence | None = None
+        if register is not None:
+            detected = detect_country_code(listing.location)
+            country_code = detected if detected in plan.country_names else (
+                listing.matched_countries[0] if listing.matched_countries else ""
+            )
+            if register.is_loaded_for(country_code):
+                register_evidence = register.lookup(
+                    listing.company,
+                    country=country_code,
+                    town=_town_for_register(listing.location, country_code),
+                )
         if listing.has_description:
-            finding = classify_sponsorship(listing.description_text, title=listing.title)
+            finding = classify_sponsorship(
+                listing.description_text,
+                title=listing.title,
+                register=register_evidence,
+            )
         else:
             finding = SponsorshipFinding(
                 status=SponsorshipStatus.UNVERIFIED,
@@ -282,10 +308,6 @@ def run_search(
                     "so no sponsorship evidence could be checked."
                 ),
             )
-        detected = detect_country_code(listing.location)
-        country_code = detected if detected in plan.country_names else (
-            listing.matched_countries[0] if listing.matched_countries else ""
-        )
         outcome.jobs.append(
             AnalysedJob(
                 listing=listing,
@@ -298,6 +320,71 @@ def run_search(
 
     outcome.jobs.sort(key=lambda job: job.sort_key)
     return outcome
+
+
+# --------------------------------------------------------------------------- #
+# Register lookup helpers
+# --------------------------------------------------------------------------- #
+
+
+#: Town fragment patterns used to lift the town/city from a JobDataLake
+#: ``location`` string.  JobDataLake returns ``"London, GB"`` or
+#: ``"Manchester, GB, uk"`` style strings for the UK, and ``"Amsterdam,
+#: NL, nl"`` for the Netherlands.
+_GB_TOWN_RE = re.compile(r"^\s*([^,]+?)\s*,\s*GB\b", re.IGNORECASE)
+_NL_TOWN_RE = re.compile(r"^\s*([^,]+?)\s*,\s*NL\b", re.IGNORECASE)
+
+#: Tokens that look like a town but are actually the country name.
+_COUNTRY_TOWN_TOKENS: dict[str, frozenset[str]] = {
+    "GB": frozenset({"united kingdom", "uk", "gb", "england", "scotland", "wales", "northern ireland"}),
+    "NL": frozenset({"netherlands", "the netherlands", "nl", "holland"}),
+}
+
+
+def _is_register_scope(listing: JobListing, plan: SearchPlan) -> bool:
+    """Kept for backward compatibility.
+
+    The new :class:`SponsorRegistry` does its own gating, but external code
+    may still call this helper.  It returns ``True`` when the listing's
+    country is one of the wired-up register scopes (GB, NL).
+    """
+    if listing.matched_countries:
+        if any(code in {"GB", "NL"} for code in listing.matched_countries):
+            return True
+    location = (listing.location or "").upper()
+    if location.endswith(", GB") or "UNITED KINGDOM" in location:
+        return True
+    if location.endswith(", NL") or "NETHERLANDS" in location:
+        return True
+    return False
+
+
+def _town_for_register(location: str, country: str = "") -> str:
+    """Best-effort town/city extraction from a JobDataLake location string.
+
+    ``country`` is the ISO code of the country we are looking up - the
+    UK register accepts it as a disambiguator, the NL register ignores it
+    (it has no location column).  Passing ``country`` avoids accidentally
+    treating the country name itself as the town.
+    """
+    if not location:
+        return ""
+    text = location.strip()
+    code = (country or "").strip().upper()
+    if code == "GB":
+        match = _GB_TOWN_RE.match(text)
+    elif code == "NL":
+        match = _NL_TOWN_RE.match(text)
+    else:
+        match = None
+    if match:
+        return match.group(1).strip()
+    parts = [part.strip() for part in text.split(",")]
+    if parts:
+        skip = _COUNTRY_TOWN_TOKENS.get(code, frozenset())
+        if parts[0].lower() not in skip:
+            return parts[0]
+    return ""
 
 
 # --------------------------------------------------------------------------- #

@@ -393,7 +393,7 @@ class PersistenceTests(unittest.TestCase):
             content = markdown.read_text(encoding="utf-8")
             self.assertIn("Example GmbH", content)
             self.assertEqual(content.count("https://jobs.example.invalid/a/"), 1)
-            self.assertIn("VERIFIED (vacancy-level)", content)
+            self.assertIn("VACANCY_SPONSORSHIP_CONFIRMED", content)
 
     def test_duplicates_are_skipped(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

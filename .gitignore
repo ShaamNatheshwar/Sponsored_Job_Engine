@@ -16,3 +16,17 @@ venv/
 # OS noise
 .DS_Store
 Thumbs.db
+
+# Cached data products - the UK sponsor register CSV is ~10 MB and the
+# gov.uk page already serves a fresh copy on every request.
+data/uk_sponsor_register/
+
+# Cached IND HTML - the official page is ~1 MB and the IND server keeps
+# the same content cached for 180 seconds, so we only re-fetch on the
+# monthly "last updated" change.
+data/nl_sponsor_register/
+
+# Cached US H-1B data - the LCA employers summary is ~2 MB and the
+# USCIS H-1B Hub raw CSV is ~95 MB.  Both are CC-licensed public mirrors
+# of DOL/USCIS data; we only redownload when the publication date moves.
+data/us_sponsor_register/

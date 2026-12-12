@@ -43,7 +43,14 @@ __all__ = [
 
 
 class SponsorshipStatus(str, Enum):
-    """The three states a job can be in."""
+    """The three states a job can be in.
+
+    The four-state vocabulary requested by the project
+    (``VACANCY_SPONSORSHIP_CONFIRMED``, ``REGISTER_ELIGIBLE``, ``UNVERIFIED``,
+    ``NOT_ELIGIBLE``) is exposed via :func:`sponsorship_label`.  The two
+    ``VERIFIED`` flavours are not separate enum values because they are
+    sub-classifications backed by the same :class:`EvidenceType`.
+    """
 
     VERIFIED = "VERIFIED"
     UNVERIFIED = "UNVERIFIED"
@@ -56,7 +63,12 @@ class SponsorshipStatus(str, Enum):
 
 
 class EvidenceType(str, Enum):
-    """What kind of proof backs a ``VERIFIED`` classification."""
+    """What kind of proof backs a ``VERIFIED`` classification.
+
+    ``VACANCY_SPONSORSHIP`` is the strongest evidence: the posting itself
+    promises sponsorship.  ``REGISTER_ELIGIBILITY`` only proves that the
+    employer *may* sponsor - it does not mean the vacancy is sponsored.
+    """
 
     NONE = "none"
     VACANCY_SPONSORSHIP = "vacancy_sponsorship"
@@ -65,13 +77,33 @@ class EvidenceType(str, Enum):
 
 @dataclass(frozen=True)
 class RegisterEvidence:
-    """Independent confirmation that an employer is on a sponsor register."""
+    """Independent confirmation that an employer is on a sponsor register.
+
+    New fields are appended with defaults so existing callers keep working -
+    the dataclass is positional-first (``confirmed`` is still required), then
+    keyword-only additions fill themselves in.
+    """
 
     confirmed: bool
-    #: e.g. "UK licensed sponsor list" - must name the actual register.
+    #: e.g. "UK Register of Licensed Sponsors" - must name the actual register.
     source: str = ""
     #: The register entry (company name / licence number) that was checked.
     reference: str = ""
+    #: Direct URL to the register evidence (CSV row or company page).
+    source_url: str = ""
+    #: ISO date the register was published (``YYYY-MM-DD``).
+    verified_at: str = ""
+    #: Match confidence in [0.0, 1.0].  Below 1.0 means the match is
+    #: ambiguous (e.g. multiple orgs share the normalised name and no town
+    #: filter was given).
+    confidence: float = 0.0
+    #: The actual organisation name as it appears on the register, after
+    #: matching.  Empty when the lookup failed.
+    matched_name: str = ""
+    #: When non-empty: the verification source could not be consulted (for
+    #: example network down).  ``confirmed`` stays False in that case so the
+    #: classification falls back to UNVERIFIED / NOT_ELIGIBLE as appropriate.
+    unavailable_reason: str = ""
 
     def label(self) -> str:
         if not self.confirmed:
@@ -307,9 +339,22 @@ def classify_sponsorship(
 
 
 def sponsorship_label(finding: SponsorshipFinding) -> str:
-    """Short label used in the results table."""
+    """Short label used in the results table.
+
+    The label exposes the four-state vocabulary the project requires:
+
+    * ``VACANCY_SPONSORSHIP_CONFIRMED`` - the posting itself promises
+      sponsorship or relocation for this role.
+    * ``REGISTER_ELIGIBLE`` - the employer appears on a sponsor register;
+      this vacancy is **not** confirmed as sponsored.
+    * ``UNVERIFIED`` - no evidence either way.
+    * ``NOT_ELIGIBLE`` - the posting refuses sponsorship or requires
+      unrestricted work authorisation.
+    """
     if finding.status is SponsorshipStatus.VERIFIED:
         if finding.evidence_type is EvidenceType.REGISTER_ELIGIBILITY:
-            return "VERIFIED (register eligibility)"
-        return "VERIFIED (vacancy-level)"
-    return finding.status.value
+            return "REGISTER_ELIGIBLE"
+        return "VACANCY_SPONSORSHIP_CONFIRMED"
+    if finding.status is SponsorshipStatus.NOT_ELIGIBLE:
+        return "NOT_ELIGIBLE"
+    return "UNVERIFIED"
