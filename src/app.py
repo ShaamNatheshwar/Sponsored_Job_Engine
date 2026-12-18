@@ -39,7 +39,8 @@ from src.roles import (  # noqa: E402
 )
 from src.search import SearchPlan, render_results, run_search, save_verified_jobs  # noqa: E402
 from src.sponsor_registry import SponsorRegistry  # noqa: E402
-from src.uk_sponsor_register import build_default_register as build_uk_register  # noqa: E402
+from src.uk_sponsor_register import build_default_register as build_uk_register
+from src.us_sponsor_register import build_default_register as build_us_register  # noqa: E402
 
 DEFAULT_MARKDOWN = _PROJECT_ROOT / "sponsored_jobs.md"
 DEFAULT_INDEX = _PROJECT_ROOT / "data" / "sponsored_jobs_index.json"
@@ -53,6 +54,7 @@ _REGISTER_SCOPE: dict[str, tuple[str, Callable]] = {
     # code: (human-readable name, build_default_register callable)
     "GB": ("UK", build_uk_register),
     "NL": ("NL", build_nl_register),
+    "US": ("US", build_us_register),
 }
 
 

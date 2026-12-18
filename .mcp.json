@@ -13,6 +13,18 @@
       "headers": {
         "Authorization": "Bearer ${APIFY_TOKEN}"
       }
+    },
+    "offermagnet": {
+      "type": "http",
+      "url": "https://offermagnet.io/mcp"
+    },
+    "worldrole": {
+      "type": "http",
+      "url": "https://mcp.worldrole.work/mcp"
+    },
+    "lazeedev": {
+      "type": "http",
+      "url": "https://lazee.dev/mcp"
     }
   }
 }

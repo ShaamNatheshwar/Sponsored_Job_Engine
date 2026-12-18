@@ -67,12 +67,17 @@ class EvidenceType(str, Enum):
 
     ``VACANCY_SPONSORSHIP`` is the strongest evidence: the posting itself
     promises sponsorship.  ``REGISTER_ELIGIBILITY`` only proves that the
-    employer *may* sponsor - it does not mean the vacancy is sponsored.
+    employer *may* sponsor (UK Sponsor Licence, IND Public Register) - it
+    does not mean the vacancy is sponsored.  ``HISTORICAL_SPONSOR`` is the
+    equivalent for US records: official USCIS H-1B / DOL LCA history shows
+    the employer has sponsored in the past, which is **not** a promise that
+    this specific vacancy is sponsored.
     """
 
     NONE = "none"
     VACANCY_SPONSORSHIP = "vacancy_sponsorship"
     REGISTER_ELIGIBILITY = "register_eligibility"
+    HISTORICAL_SPONSOR = "historical_sponsor"
 
 
 @dataclass(frozen=True)
@@ -312,14 +317,31 @@ def classify_sponsorship(
         )
 
     if register is not None and register.confirmed:
-        return SponsorshipFinding(
-            status=SponsorshipStatus.VERIFIED,
-            evidence_type=EvidenceType.REGISTER_ELIGIBILITY,
-            evidence=register.label(),
-            detail=(
+        # Pick the evidence sub-type based on the register's source.  USCIS
+        # H-1B / DOL LCA records show *historical* sponsorship activity for
+        # an employer - that is a weaker and qualitatively different claim
+        # than "appears on a sponsor register" (UK Sponsor Licence, IND).
+        # Both prove the employer *may* sponsor, neither proves the vacancy
+        # is sponsored, so the textual detail must say so.
+        source_lc = (register.source or "").lower()
+        if "uscis" in source_lc or "h-1b" in source_lc or "lca" in source_lc:
+            evidence_type = EvidenceType.HISTORICAL_SPONSOR
+            detail = (
+                "Official USCIS / DOL records show historical H-1B or LCA "
+                "activity for this employer. That establishes *past* "
+                "sponsorship activity, NOT sponsorship of this vacancy."
+            )
+        else:
+            evidence_type = EvidenceType.REGISTER_ELIGIBILITY
+            detail = (
                 "Employer is on an official sponsor register. That establishes "
                 "eligibility to sponsor, NOT sponsorship of this vacancy."
-            ),
+            )
+        return SponsorshipFinding(
+            status=SponsorshipStatus.VERIFIED,
+            evidence_type=evidence_type,
+            evidence=register.label(),
+            detail=detail,
         )
 
     if authorization is not None:
@@ -345,13 +367,18 @@ def sponsorship_label(finding: SponsorshipFinding) -> str:
 
     * ``VACANCY_SPONSORSHIP_CONFIRMED`` - the posting itself promises
       sponsorship or relocation for this role.
-    * ``REGISTER_ELIGIBLE`` - the employer appears on a sponsor register;
-      this vacancy is **not** confirmed as sponsored.
+    * ``REGISTER_ELIGIBLE`` - the employer appears on a sponsor register
+      (UK Sponsor Licence, IND); this vacancy is **not** confirmed as
+      sponsored.
+    * ``HISTORICAL_SPONSOR`` - official USCIS / DOL records show historical
+      H-1B or LCA activity; this vacancy is **not** confirmed as sponsored.
     * ``UNVERIFIED`` - no evidence either way.
     * ``NOT_ELIGIBLE`` - the posting refuses sponsorship or requires
       unrestricted work authorisation.
     """
     if finding.status is SponsorshipStatus.VERIFIED:
+        if finding.evidence_type is EvidenceType.HISTORICAL_SPONSOR:
+            return "HISTORICAL_SPONSOR"
         if finding.evidence_type is EvidenceType.REGISTER_ELIGIBILITY:
             return "REGISTER_ELIGIBLE"
         return "VACANCY_SPONSORSHIP_CONFIRMED"
